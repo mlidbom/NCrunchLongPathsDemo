@@ -9,7 +9,7 @@ renamed F<n>, in the files' paths and in the solution files. Nothing else differ
 
 .EXAMPLE
 .\measure\New-ShortPathCopy.ps1 -Destination C:\Temp\Short
-.\measure\Invoke-NCrunchConsoleTool.ps1 -Solution C:\Temp\Short\NCrunchLongPathsDemo.sln
+.\measure\Invoke-NCrunchConsoleTool.ps1 -Solution C:\Temp\Short\NCrunchLongPathsDemo.slnx
 #>
 [CmdletBinding()]
 param([Parameter(Mandatory)][string] $Destination)
@@ -22,7 +22,7 @@ foreach ($file in @(git -C $repository ls-files)) {
     $target = Join-Path $Destination ($file -replace $longFolder, 'F$1')
     New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
     $source = Join-Path $repository $file
-    if ($file -like '*.sln') { [IO.File]::WriteAllText($target, ([IO.File]::ReadAllText($source) -replace $longFolder, 'F$1'), (New-Object Text.UTF8Encoding($true))) }
+    if ($file -like '*.slnx') { [IO.File]::WriteAllText($target, ([IO.File]::ReadAllText($source) -replace $longFolder, 'F$1')) }
     else { Copy-Item -LiteralPath $source -Destination $target }
 }
 $longest = Get-ChildItem -LiteralPath $Destination -Recurse -File | Sort-Object { $_.FullName.Length } -Descending | Select-Object -First 1

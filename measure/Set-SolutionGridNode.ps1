@@ -29,7 +29,7 @@ address, where the client doesn't get through to the node by name.
 #>
 [CmdletBinding()]
 param(
-    [string] $Solution = (Join-Path (Split-Path $PSScriptRoot -Parent) 'NCrunchLongPathsDemo.sln'),
+    [string] $Solution = (Join-Path (Split-Path $PSScriptRoot -Parent) 'NCrunchLongPathsDemo.slnx'),
     [string] $GridNodeInvitationFile,
     [string] $GridNodeAddress,
     [switch] $Remove

@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/Folder_1_with_a_long_name_so_that_whole_paths_pass_259_characters/Folder_2_with_a_long_name_so_that_whole_paths_pass_259_characters/Greetings.Tests.WithLongBuildOutputPaths/Greetings.Tests.WithLongBuildOutputPaths.csproj" />
+  <Project Path="src/Greetings.Tests.NetFramework/Greetings.Tests.NetFramework.csproj" />
+  <Project Path="src/Greetings.Tests.NUnit/Greetings.Tests.NUnit.csproj" />
+  <Project Path="src/Greetings.Tests.Xunit/Greetings.Tests.Xunit.csproj" />
+  <Project Path="src/Greetings/Greetings.csproj" />
+</Solution>

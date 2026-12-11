@@ -45,7 +45,7 @@ Passed on as /VS: the build environment to emulate, such as 2026, or dotnet.
 [CmdletBinding()]
 param(
     [string] $NCrunchFolder = (Join-Path ${env:ProgramFiles(x86)} 'Remco Software\NCrunch Console Tool'),
-    [string] $Solution = (Join-Path (Split-Path $PSScriptRoot -Parent) 'NCrunchLongPathsDemo.sln'),
+    [string] $Solution = (Join-Path (Split-Path $PSScriptRoot -Parent) 'NCrunchLongPathsDemo.slnx'),
     [string] $OutputFolder = (Join-Path $env:TEMP ('NCrunchLongPathsDemo-console-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))),
     [string] $GridServerReference,
     [string] $GridNodeInvitationFile,

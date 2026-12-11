@@ -35,7 +35,7 @@ The session's build environment, such as dotnet or 2026. The MCP server's defaul
 [CmdletBinding()]
 param(
     [string] $NCrunchFolder = (Join-Path ${env:ProgramFiles(x86)} 'Remco Software\NCrunch Console Tool'),
-    [string] $Solution = (Join-Path (Split-Path $PSScriptRoot -Parent) 'NCrunchLongPathsDemo.sln'),
+    [string] $Solution = (Join-Path (Split-Path $PSScriptRoot -Parent) 'NCrunchLongPathsDemo.slnx'),
     [string] $OutputFolder = (Join-Path $env:TEMP ('NCrunchLongPathsDemo-mcp-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))),
     [string] $GridNodeInvitationFile,
     [string] $GridNodeAddress,

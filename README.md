@@ -56,7 +56,7 @@ node not. The second was with the node given by a name that resolved to its IPv6
 connection opened, but NCrunch never got through, and logged nothing (the cause wasn't found). The same run, with the
 node given by its IPv4 address, passed. A CI build that relies on the exit code passes in both cases.
 
-**Where the platform itself stops.** `NetFrameworkAtLongOutputPaths.sln` holds a .NET Framework 4.8 test project whose
+**Where the platform itself stops.** `NetFrameworkAtLongOutputPaths.slnx` holds a .NET Framework 4.8 test project whose
 compiled test assembly is at a path past 259 characters. NCrunch still fails on it with 82 of its programs declared,
 every test, task and engine host among them: "The NCrunch task process was unexpectedly terminated". `dotnet test` doesn't run it
 either. It reports "No test is available in …\Greetings.Tests.NetFrameworkLongOutput.dll" and exits with 0. It is kept
@@ -115,7 +115,7 @@ With the declaration, MSBuild, the compiler and the test frameworks had no troub
 
 ## The solution
 
-`NCrunchLongPathsDemo.sln`: a class library and four test projects, 11 tests.
+`NCrunchLongPathsDemo.slnx`: a class library and four test projects, 11 tests.
 
 | Project | Target | Test framework | What is long |
 |---|---|---|---|
@@ -128,7 +128,7 @@ With the declaration, MSBuild, the compiler and the test frameworks had no troub
 Four folders of 65 characters each make the source files long wherever the repository is cloned. The workspace that
 NCrunch copies them into only makes them longer.
 
-`NetFrameworkAtLongOutputPaths.sln`: the library and one .NET Framework 4.8 test project whose build output passes
+`NetFrameworkAtLongOutputPaths.slnx`: the library and one .NET Framework 4.8 test project whose build output passes
 259 characters. It is kept apart because nothing runs its tests, as described above.
 
 ## Reproducing it
@@ -145,7 +145,7 @@ NCrunch copies them into only makes them longer.
   needs.
 - PowerShell 7, or Windows PowerShell 5.1 with `-ExecutionPolicy Bypass`.
 
-`dotnet test NCrunchLongPathsDemo.sln` should pass 11 tests: the solution itself is sound.
+`dotnet test NCrunchLongPathsDemo.slnx` should pass 11 tests: the solution itself is sound.
 
 **Each row**
 
@@ -155,9 +155,9 @@ NCrunch copies them into only makes them longer.
 | Console tool, grid node | On the node's machine, elevated, export its connection invitation (since 5.25 a client needs it): `& "${env:ProgramFiles(x86)}\Remco Software\NCrunch Grid Node Server\NCrunch.GridNode.Configuration.exe" -ExportInvitation C:\Temp\node.invitation`. Then `.\measure\Invoke-NCrunchConsoleTool.ps1 -GridNodeInvitationFile C:\Temp\node.invitation`. If nothing is built and no error shows, the client may not be getting through to the node: the invitation holds the node's name, and `-GridNodeAddress <its IPv4 address>` connects where the name didn't here. |
 | MCP server | `.\measure\Invoke-NCrunchMcpServer.ps1 -VisualStudioVersion 2026`. It starts an MCP server of its own on its own port and drives one engine session through it, as an agent does. |
 | MCP server, grid node | `.\measure\Invoke-NCrunchMcpServer.ps1 -VisualStudioVersion 2026 -GridNodeInvitationFile C:\Temp\node.invitation` |
-| Visual Studio, Rider | `.\measure\Set-SolutionGridNode.ps1` sets the solution's engine mode to run all tests automatically. Open `NCrunchLongPathsDemo.sln`, enable NCrunch, and read the Tests window. |
+| Visual Studio, Rider | `.\measure\Set-SolutionGridNode.ps1` sets the solution's engine mode to run all tests automatically. Open `NCrunchLongPathsDemo.slnx`, enable NCrunch, and read the Tests window. |
 | Visual Studio, Rider, grid node | Close the solution, then `.\measure\Set-SolutionGridNode.ps1 -GridNodeInvitationFile C:\Temp\node.invitation`. This sends all of the solution's work to the node, through the solution's own `.v3.ncrunchsolution.user`; NCrunch's global configuration is left alone. Open the solution again. `-Remove` undoes it. |
-| Control | `.\measure\New-ShortPathCopy.ps1 -Destination C:\Temp\Short`, then any row with `-Solution C:\Temp\Short\NCrunchLongPathsDemo.sln`. |
+| Control | `.\measure\New-ShortPathCopy.ps1 -Destination C:\Temp\Short`, then any row with `-Solution C:\Temp\Short\NCrunchLongPathsDemo.slnx`. |
 
 The console tool and MCP scripts print, per project, whether it loaded, built and passed, and where each test ran. They
 also print which of NCrunch's programs took part, and use a configuration of their own, leaving yours alone.
