@@ -1,4 +1,14 @@
 <Solution>
+  <Folder Name="/Docs/">
+    <File Path="CHANGES-TO-THE-NCRUNCH-INSTALLATIONS.md" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/Scripts/">
+    <File Path="scripts/Add-NCrunchLongPathSupport.ps1" />
+    <File Path="scripts/Get-NCrunchLongPathSupport.ps1" />
+    <File Path="scripts/NCrunchLongPathSupport.psm1" />
+    <File Path="scripts/Restore-NCrunchOriginals.ps1" />
+  </Folder>
   <Project Path="src/Folder_1_with_a_long_name_so_that_whole_paths_pass_259_characters/Folder_2_with_a_long_name_so_that_whole_paths_pass_259_characters/Greetings.Tests.WithLongBuildOutputPaths/Greetings.Tests.WithLongBuildOutputPaths.csproj" />
   <Project Path="src/Greetings.Tests.NetFramework/Greetings.Tests.NetFramework.csproj" />
   <Project Path="src/Greetings.Tests.NUnit/Greetings.Tests.NUnit.csproj" />
