@@ -38,7 +38,8 @@ installed; "after" has the declaration added to the programs in the last column.
 The workstation measured every row. The build server measured the console tool and MCP server rows, alone and on its
 own grid node, before and after, with the same results; the workstation's runs also used the build server's node.
 The build server's Visual Studio rows were measured after the change only, as the workstation had already shown
-"before", and its Rider rows not at all.
+"before", and its Rider rows not at all. The measurements used the solutions in the `.sln` format. They have since
+been converted to `.slnx`, and the console tool and MCP server rows run on them gave the same 11 of 11.
 
 **Rider leaves out the long files, and no manifest can fix that.** In Rider, NCrunch's engine is
 `nCrunch.Rider.EngineHost.exe`, which runs on .NET 8, where long paths work without the declaration. It wrote the
