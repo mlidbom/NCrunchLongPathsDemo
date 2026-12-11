@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.ncrunchsolution.user
+*.ncrunchproject.user
+_NCrunch_*/
+TestResults/
