@@ -28,6 +28,20 @@ function New-RunConfiguration([string] $Path, [string] $CacheFolder, [string] $G
     [IO.File]::WriteAllText($Path, $xml)
 }
 
+function ConvertFrom-GridNodeInvitation([string] $InvitationFile) {
+    <# The grid server reference NCrunch's configuration takes, <host>:<port>><access key>>TLS><node identity>, from a
+       connection invitation that NCrunch 5.25's grid node exports:
+       NCrunch.GridNode.Configuration.exe -ExportInvitation <file>, run on the node, elevated. The invitation is
+       ncrunch-grid://v3/ and then base64 of five lines: host, port, the hash of the node's public key, the access key,
+       and TLS or Unencrypted. Keep both private: anyone holding them can use the node. #>
+    $text = (Get-Content -LiteralPath $InvitationFile -Raw).Trim()
+    $prefix = 'ncrunch-grid://v3/'
+    if (-not $text.StartsWith($prefix)) { throw "$InvitationFile doesn't hold an NCrunch grid node invitation." }
+    $fields = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($text.Substring($prefix.Length))) -split "`n"
+    if ($fields.Count -ne 5) { throw "$InvitationFile isn't an invitation of the shape this script knows." }
+    "$($fields[0]):$($fields[1])>$($fields[3])>$($fields[4])>$($fields[2])"
+}
+
 function Start-ProgramWatcher([string] $NCrunchFolder, [string] $Log) {
     # Only what starts from now on: not an NCrunch program that was already running, such as an MCP server.
     $alreadyRunning = @(Get-CimInstance Win32_Process -Property ProcessId | ForEach-Object { [int] $_.ProcessId })

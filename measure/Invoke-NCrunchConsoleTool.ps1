@@ -16,10 +16,18 @@ Prints which of NCrunch's programs took part, so that you can tell which ones a 
 .PARAMETER NCrunchFolder
 The console tool's folder. By default the installed one.
 
+.PARAMETER GridNodeInvitationFile
+A grid node's connection invitation, in a file: the run uses that node. On the node's machine, elevated:
+& "${env:ProgramFiles(x86)}\Remco Software\NCrunch Grid Node Server\NCrunch.GridNode.Configuration.exe" -ExportInvitation C:\Temp\node.invitation
+Since NCrunch 5.25, a client connects to a node only with its invitation. Keep the file private.
+
 .PARAMETER GridServerReference
-A grid node, as NCrunch's configuration writes it: <host>:<port>><password>>TLS>, such as
-'localhost:41141>MyNodePassword>TLS>'. Copy it from GridServerReferencesForComputer in
-%APPDATA%\NCrunch\globalconfig.crunch.v3.xml once the node is set up in NCrunch's Distributed Processing window.
+A grid node, as NCrunch's configuration writes it, <host>:<port>><access key>>TLS><node identity>, instead of
+-GridNodeInvitationFile: GridServerReferencesForComputer in %APPDATA%\NCrunch\globalconfig.crunch.v3.xml holds it once
+the node's invitation has been imported in an IDE's Distributed Processing window.
+
+.PARAMETER LogVerbosity
+Passed on as NCrunch's LogVerbosity setting, such as Detailed, to see what the engine and a grid node do.
 
 .PARAMETER VisualStudioVersion
 Passed on as /VS: the build environment to emulate, such as 2026, or dotnet.
@@ -28,7 +36,7 @@ Passed on as /VS: the build environment to emulate, such as 2026, or dotnet.
 .\measure\Invoke-NCrunchConsoleTool.ps1
 
 .EXAMPLE
-.\measure\Invoke-NCrunchConsoleTool.ps1 -GridServerReference 'localhost:41141>MyNodePassword>TLS>'
+.\measure\Invoke-NCrunchConsoleTool.ps1 -GridNodeInvitationFile C:\Temp\node.invitation
 #>
 [CmdletBinding()]
 param(
@@ -36,19 +44,23 @@ param(
     [string] $Solution = (Join-Path (Split-Path $PSScriptRoot -Parent) 'NCrunchLongPathsDemo.sln'),
     [string] $OutputFolder = (Join-Path $env:TEMP ('NCrunchLongPathsDemo-console-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))),
     [string] $GridServerReference,
+    [string] $GridNodeInvitationFile,
     [string] $VisualStudioVersion,
+    [ValidateSet('Summary', 'Medium', 'Detailed')][string] $LogVerbosity,
     [int] $TimeoutMinutes = 15
 )
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'MeasuringShared.ps1')
 
+if ($GridNodeInvitationFile) { $GridServerReference = ConvertFrom-GridNodeInvitation $GridNodeInvitationFile }
 New-Item -ItemType Directory -Force -Path $OutputFolder | Out-Null
 $configFile = Join-Path $OutputFolder 'ncrunch-config.xml'
 New-RunConfiguration -Path $configFile -CacheFolder (Join-Path $OutputFolder 'cache') -GridServerReference $GridServerReference
 
 $arguments = @("`"$Solution`"", '/C', "`"$configFile`"", '/O', "`"$(Join-Path $OutputFolder 'results')`"", '/R')
 if ($VisualStudioVersion) { $arguments += '/VS', $VisualStudioVersion }
+if ($LogVerbosity) { $arguments += '-LogVerbosity', $LogVerbosity }
 $consoleLog = Join-Path $OutputFolder 'console.log'
 $watcher = Start-ProgramWatcher -NCrunchFolder $NCrunchFolder -Log (Join-Path $OutputFolder 'programs.txt')
 $started = Get-Date
