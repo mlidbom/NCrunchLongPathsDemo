@@ -100,7 +100,7 @@ try {
     Write-Output "MCP server of console tool $((Get-Item (Join-Path $NCrunchFolder 'NCrunch.exe')).VersionInfo.FileVersion) from $NCrunchFolder, build environment $VisualStudioVersion$(if ($gridServerReference) { ", on the grid node $(($gridServerReference -split '>')[0]) only" })"
     Write-Output "After $([int]((Get-Date) - $started).TotalSeconds) seconds: state $($summary.currentState), $($summary.loadedProjectCount) projects loaded, $($summary.buildFailureCount) build failures, $($summary.passingTestCount) of $($summary.totalTestCount) tests passing, $($summary.failingTestCount) failing, $($summary.unprocessedTaskCount) tasks unprocessed, $($summary.connectedGridNodes) grid nodes connected"
     Write-Output "Build errors reported by GetBuildErrors: $($errors.Count)"
-    foreach ($error in $errors) { $text = ($error.messageText -replace '\s+', ' ').Trim(); Write-Output "  $(Split-Path $error.projectFilePath -Leaf): $($text.Substring(0, [Math]::Min(400, $text.Length)))" }
+    foreach ($buildError in $errors) { $text = ($buildError.messageText -replace '\s+', ' ').Trim(); Write-Output "  $(Split-Path $buildError.projectFilePath -Leaf): $($text.Substring(0, [Math]::Min(400, $text.Length)))" }
     Write-Output 'Tasks:'
     $tasks | Sort-Object projectName, type | Format-Table projectName, type, state, gridNode, testCount -AutoSize | Out-String -Width 200 | ForEach-Object { $_.TrimEnd() }
     $summary | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $OutputFolder 'summary.json')
