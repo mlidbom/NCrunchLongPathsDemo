@@ -22,6 +22,10 @@ Invoke-NCrunchConsoleTool.ps1.
 .PARAMETER Port
 The MCP server's port, on 127.0.0.1. By default a free one.
 
+.PARAMETER GridNodeAddress
+With -GridNodeInvitationFile: the node's address to use instead of the name in its invitation, such as its IPv4
+address, where the client doesn't get through to the node by name.
+
 .PARAMETER VisualStudioVersion
 The session's build environment, such as dotnet or 2026. The MCP server's default is dotnet.
 
@@ -34,6 +38,7 @@ param(
     [string] $Solution = (Join-Path (Split-Path $PSScriptRoot -Parent) 'NCrunchLongPathsDemo.sln'),
     [string] $OutputFolder = (Join-Path $env:TEMP ('NCrunchLongPathsDemo-mcp-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))),
     [string] $GridNodeInvitationFile,
+    [string] $GridNodeAddress,
     [string] $VisualStudioVersion = 'dotnet',
     [int] $Port,
     [int] $TimeoutMinutes = 10
@@ -42,7 +47,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'MeasuringShared.ps1')
 
-$gridServerReference = if ($GridNodeInvitationFile) { ConvertFrom-GridNodeInvitation $GridNodeInvitationFile } else { '' }
+$gridServerReference = if ($GridNodeInvitationFile) { ConvertFrom-GridNodeInvitation $GridNodeInvitationFile $GridNodeAddress } else { '' }
 New-Item -ItemType Directory -Force -Path $OutputFolder | Out-Null
 $configFile = Join-Path $OutputFolder 'ncrunch-config.xml'
 New-RunConfiguration -Path $configFile -CacheFolder (Join-Path $OutputFolder 'cache') -GridServerReference $gridServerReference
@@ -83,7 +88,7 @@ function Invoke-Tool([string] $name, [hashtable] $arguments) {
     if ($parsed.PSObject.Properties['result']) { $parsed.result } else { $parsed }
 }
 
-$server = Start-Process -FilePath (Join-Path $NCrunchFolder 'NCrunch.MCP.exe') -ArgumentList '/http', "127.0.0.1:$Port", $token -PassThru -WindowStyle Hidden `
+$server = Start-Process -FilePath (Join-Path $NCrunchFolder 'NCrunch.MCP.exe') -ArgumentList '/http', "127.0.0.1:$Port", $token -PassThru -NoNewWindow `
     -RedirectStandardOutput (Join-Path $OutputFolder 'mcp-server.log') -RedirectStandardError (Join-Path $OutputFolder 'mcp-server-error.log')
 $watcher = Start-ProgramWatcher -NCrunchFolder $NCrunchFolder -Log (Join-Path $OutputFolder 'programs.txt')
 try {

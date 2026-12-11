@@ -21,6 +21,10 @@ A grid node's connection invitation, in a file: the run uses that node. On the n
 & "${env:ProgramFiles(x86)}\Remco Software\NCrunch Grid Node Server\NCrunch.GridNode.Configuration.exe" -ExportInvitation C:\Temp\node.invitation
 Since NCrunch 5.25, a client connects to a node only with its invitation. Keep the file private.
 
+.PARAMETER GridNodeAddress
+With -GridNodeInvitationFile: the node's address to use instead of the name in its invitation, such as its IPv4
+address, where the client doesn't get through to the node by name.
+
 .PARAMETER GridServerReference
 A grid node, as NCrunch's configuration writes it, <host>:<port>><access key>>TLS><node identity>, instead of
 -GridNodeInvitationFile: GridServerReferencesForComputer in %APPDATA%\NCrunch\globalconfig.crunch.v3.xml holds it once
@@ -45,6 +49,7 @@ param(
     [string] $OutputFolder = (Join-Path $env:TEMP ('NCrunchLongPathsDemo-console-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))),
     [string] $GridServerReference,
     [string] $GridNodeInvitationFile,
+    [string] $GridNodeAddress,
     [string] $VisualStudioVersion,
     [ValidateSet('Summary', 'Medium', 'Detailed')][string] $LogVerbosity,
     [int] $TimeoutMinutes = 15
@@ -53,7 +58,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'MeasuringShared.ps1')
 
-if ($GridNodeInvitationFile) { $GridServerReference = ConvertFrom-GridNodeInvitation $GridNodeInvitationFile }
+if ($GridNodeInvitationFile) { $GridServerReference = ConvertFrom-GridNodeInvitation $GridNodeInvitationFile $GridNodeAddress }
 New-Item -ItemType Directory -Force -Path $OutputFolder | Out-Null
 $configFile = Join-Path $OutputFolder 'ncrunch-config.xml'
 New-RunConfiguration -Path $configFile -CacheFolder (Join-Path $OutputFolder 'cache') -GridServerReference $GridServerReference

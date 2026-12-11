@@ -6,9 +6,10 @@ application manifest declares `longPathAware`, and none of NCrunch's programs do
 worktrees nested under the repository make such paths routine.
 
 **The fix asked of NCrunch's developer.** Add `<longPathAware>true</longPathAware>` to the application manifests of
-NCrunch's .NET Framework programs. Measured here, four of them are enough for every way of running this solution:
-`NCrunch.exe`, the build host (`nCrunch.BuildHost462.x64.exe`), the grid node's service
-(`NCrunch.GridNode.Service.exe`), and the engine host that Visual Studio runs.
+NCrunch's .NET Framework programs. Measured here, four of them are enough for every way of running this solution
+except Rider: `NCrunch.exe`, the build host (`nCrunch.BuildHost462.x64.exe`), the grid node's service
+(`NCrunch.GridNode.Service.exe`), and Visual Studio's engine host (`nCrunch.EngineHost48.x64.exe`). Rider needs a
+different fix, described below.
 
 This repository shows it. It holds a small solution whose paths pass 259 characters wherever it is cloned, and scripts
 that give NCrunch's installed programs the declaration and take it away again. It also holds the measurements of every
@@ -17,30 +18,43 @@ way of running NCrunch on it, before and after the change, on two machines. The 
 
 ## Results
 
-NCrunch 5.25.0.4 on Windows 11 with `LongPathsEnabled` set to 1, on a workstation and a build server. Both machines had
-Visual Studio 2026 and Rider 2026.3, with the .NET 11 SDK, and each ran a grid node. "Before" is NCrunch as installed;
-"after" has the declaration added to the programs named in the last column. The solution has 11 tests, and
+NCrunch 5.25.0.4 on Windows 11 with `LongPathsEnabled` set to 1, on a workstation and a build server, each with Visual
+Studio 2026 Community, Rider 2026.3 and the .NET 11 SDK, and each running a grid node. "Before" is NCrunch as
+installed; "after" has the declaration added to the programs in the last column. The solution has 11 tests, and
 `dotnet test` passes all 11 on both machines.
 
 | Way of running | Before | After | Programs that needed the declaration |
 |---|---|---|---|
-| Console tool | Build failure: `NCrunch.exe` can't write the source files into its workspace, and the build host can't load one project | 11 of 11 pass | `NCrunch.exe`, and `nCrunch.BuildHost462.x64.exe` with Visual Studio's build environment (the console tool's default when Visual Studio is installed) |
-| Console tool, all work on a grid node | The node drops the work after a minute without an error, and nothing is built; see the warning below | 11 of 11 pass, all on the node | The client's two above; on the node, `NCrunch.GridNode.Service.exe` and `nCrunch.BuildHost462.x64.exe` |
+| Console tool | Build failure: `NCrunch.exe` can't write the source files into its workspace, and the build host can't load one project | 11 of 11 pass | `NCrunch.exe`; with Visual Studio's build environment (the default when Visual Studio is installed) also `nCrunch.BuildHost462.x64.exe` |
+| Console tool, all work on a grid node | Nothing is built: the node drops the work after a minute without an error | 11 of 11 pass, all on the node | The client's two above; on the node, `NCrunch.GridNode.Service.exe` and `nCrunch.BuildHost462.x64.exe` |
 | MCP server | 0 tests. `GetBuildErrors` reports the project that couldn't load, but not the failed build | 11 of 11 pass | As the console tool: each session runs `NCrunch.exe` |
 | MCP server, all work on a grid node | 0 tests; the node drops the work without an error | 11 of 11 pass, all on the node | As the console tool with a grid node |
-| Visual Studio 2026 | *not yet measured* | *not yet measured* | |
-| Visual Studio 2026, all work on a grid node | *not yet measured* | *not yet measured* | |
-| Rider 2026.3 | *not yet measured* | *not yet measured* | |
-| Rider 2026.3, all work on a grid node | *not yet measured* | *not yet measured* | |
-| Control: the same solution with short folder names | 11 of 11 pass, every way | 11 of 11 pass | none |
+| Visual Studio 2026 | 0 tests: the engine host can't write `Greeter.cs` into the workspace | 11 of 11 pass | `nCrunch.EngineHost48.x64.exe` and `nCrunch.BuildHost462.x64.exe` in the extension's folder |
+| Visual Studio 2026, all work on a grid node | 0 tests: the node's service can't store `Greeter.cs` in its snapshot folder, and the build host can't load one project | 11 of 11 pass, all on the node | The two above, and the node's two |
+| Rider 2026.3 | 3 of 11 tests found; one project fails to compile. The files past 259 characters are left out | The same: no declaration helps | None: see below |
+| Rider 2026.3, all work on a grid node | 0 tests: the node's service can't store `Greeter.cs` | 3 of 11 tests found, on the node; one project fails to compile | The node's two; Rider's own failure remains |
+| Control: the same solution with short folder names | 11 of 11 pass, every way measured | 11 of 11 pass | none |
 
-The workstation and the build server gave the same result in every row measured on both. Both machines ran the console
-tool and the MCP server rows, each alone and with the build server's grid node.
+The workstation measured every row. The build server measured the console tool and MCP server rows, alone and on its
+own grid node, before and after, with the same results; the workstation's runs also used the build server's node.
+The build server's Visual Studio rows were measured after the change only, as the workstation had already shown
+"before", and its Rider rows not at all.
 
-**Warning: a grid node that hits the limit fails silently.** It closes the connection about a minute after it receives
-the work, and reports no error. When nothing else failed, the console tool then reports `Result: OK` and exits with 0,
-although no project was built and no test ran. This was measured with the client declared and the node not. A CI build
-that relies on the exit code passes.
+**Rider leaves out the long files, and no manifest can fix that.** In Rider, NCrunch's engine is
+`nCrunch.Rider.EngineHost.exe`, which runs on .NET 8, where long paths work without the declaration. It wrote the
+workspace without trouble, but it builds every project without the source files whose paths pass 259 characters, and
+says nothing about them. So each test project shows 1 test instead of 3, and `Greetings.Tests.WithLongBuildOutputPaths`,
+whose own short file uses the `Greeter` class from a long file, fails with "The name 'Greeter' does not exist in the
+current context". Rider's own project model has the files: a ReSharper-based tool lists every one of them in the same
+solution. So it is NCrunch's Rider integration that leaves them out.
+
+**Warning: a grid node that can't do the work fails silently.** When the node hits the limit, it closes the connection
+about a minute after it receives the work, and reports no error. When the client can't get through to the node at all,
+nothing is logged either. Either way, if nothing else failed, the console tool reports `Result: OK` and exits with 0,
+although no project was built and no test ran. Both were measured. The first was with the client declared and the
+node not. The second was with the node given by a name that resolved to its IPv6 link-local address first: the TCP
+connection opened, but NCrunch never got through, and logged nothing (the cause wasn't found). The same run, with the
+node given by its IPv4 address, passed. A CI build that relies on the exit code passes in both cases.
 
 **Where the platform itself stops.** `NetFrameworkAtLongOutputPaths.sln` holds a .NET Framework 4.8 test project whose
 compiled test assembly is at a path past 259 characters. NCrunch still fails on it with 82 of its programs declared,
@@ -75,6 +89,21 @@ System.IO.DirectoryNotFoundException: Could not find a part of the path
    at nCrunch.VSIntegration2010.MSBuildIntegration.BuildableProject2010.Initialise(...)
    at nCrunch.Compiler.RemoteBuildRunner.AnalyseComponentBuild(ComponentLoadParameters parameters)
 ```
+
+In Visual Studio, the same workspace failure comes from the engine host, `nCrunch.EngineHost48.x64.exe`, as a
+`DirectoryNotFoundException` for the folder under the workspace base path.
+
+A grid node fails before it builds anything. Its service can't store the solution's files in its snapshot folder:
+
+```
+System.IO.DirectoryNotFoundException: Could not find a part of the path 'C:\NCGS\3\src\Greetings\…'.
+   at nCrunch.Common.IO.DirectoryPath.EnsureExists()
+   at nCrunch.Core.Grid.Connectivity.ReceivableFileDataMessage.ReadData(BufferStream inboundData)
+   at nCrunch.Core.Grid.Connectivity.GridMessageReceiver.TryRead(BufferStream inboundBuffer)
+```
+
+Visual Studio and Rider show this in the Distributed Processing window. The console tool and the MCP server report
+nothing.
 
 On a grid node with only its service declared, its build host fails the same way, writing into the node's workspace:
 "NCrunch was unable to parse this project file because of an unexpected error: System.IO.DirectoryNotFoundException:
@@ -123,7 +152,7 @@ NCrunch copies them into only makes them longer.
 | Row | How |
 |---|---|
 | Console tool | `.\measure\Invoke-NCrunchConsoleTool.ps1`. Add `-VisualStudioVersion dotnet` for the dotnet build environment. |
-| Console tool, grid node | On the node's machine, elevated, export its connection invitation (since 5.25 a client needs it): `& "${env:ProgramFiles(x86)}\Remco Software\NCrunch Grid Node Server\NCrunch.GridNode.Configuration.exe" -ExportInvitation C:\Temp\node.invitation`. Then `.\measure\Invoke-NCrunchConsoleTool.ps1 -GridNodeInvitationFile C:\Temp\node.invitation`. |
+| Console tool, grid node | On the node's machine, elevated, export its connection invitation (since 5.25 a client needs it): `& "${env:ProgramFiles(x86)}\Remco Software\NCrunch Grid Node Server\NCrunch.GridNode.Configuration.exe" -ExportInvitation C:\Temp\node.invitation`. Then `.\measure\Invoke-NCrunchConsoleTool.ps1 -GridNodeInvitationFile C:\Temp\node.invitation`. If nothing is built and no error shows, the client may not be getting through to the node: the invitation holds the node's name, and `-GridNodeAddress <its IPv4 address>` connects where the name didn't here. |
 | MCP server | `.\measure\Invoke-NCrunchMcpServer.ps1 -VisualStudioVersion 2026`. It starts an MCP server of its own on its own port and drives one engine session through it, as an agent does. |
 | MCP server, grid node | `.\measure\Invoke-NCrunchMcpServer.ps1 -VisualStudioVersion 2026 -GridNodeInvitationFile C:\Temp\node.invitation` |
 | Visual Studio, Rider | `.\measure\Set-SolutionGridNode.ps1` sets the solution's engine mode to run all tests automatically. Open `NCrunchLongPathsDemo.sln`, enable NCrunch, and read the Tests window. |

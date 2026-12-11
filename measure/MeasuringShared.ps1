@@ -28,7 +28,7 @@ function New-RunConfiguration([string] $Path, [string] $CacheFolder, [string] $G
     [IO.File]::WriteAllText($Path, $xml)
 }
 
-function ConvertFrom-GridNodeInvitation([string] $InvitationFile) {
+function ConvertFrom-GridNodeInvitation([string] $InvitationFile, [string] $Address) {
     <# The grid server reference NCrunch's configuration takes, <host>:<port>><access key>>TLS><node identity>, from a
        connection invitation that NCrunch 5.25's grid node exports:
        NCrunch.GridNode.Configuration.exe -ExportInvitation <file>, run on the node, elevated. The invitation is
@@ -39,7 +39,8 @@ function ConvertFrom-GridNodeInvitation([string] $InvitationFile) {
     if (-not $text.StartsWith($prefix)) { throw "$InvitationFile doesn't hold an NCrunch grid node invitation." }
     $fields = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($text.Substring($prefix.Length))) -split "`n"
     if ($fields.Count -ne 5) { throw "$InvitationFile isn't an invitation of the shape this script knows." }
-    "$($fields[0]):$($fields[1])>$($fields[3])>$($fields[4])>$($fields[2])"
+    $node = if ($Address) { $Address } else { $fields[0] }
+    "$($node):$($fields[1])>$($fields[3])>$($fields[4])>$($fields[2])"
 }
 
 function Start-ProgramWatcher([string] $NCrunchFolder, [string] $Log) {
