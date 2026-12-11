@@ -1,0 +1,71 @@
+<#
+.SYNOPSIS
+Runs NCrunch's console tool on this repository's solution and prints, per project, whether it loaded, built and passed
+its tests, and where each test ran.
+
+.DESCRIPTION
+The run uses a configuration file of its own, written into the output folder, so that nothing of the machine's own
+NCrunch configuration takes part beyond its defaults: NCrunch's default workspace folder, its cache in the output
+folder, and "Run all tests automatically".
+
+With -GridServerReference, the run uses that grid node and does no work on this machine itself
+(MaxNumberOfProcessingThreads 0), so that every build and test runs on the node.
+
+Prints which of NCrunch's programs took part, so that you can tell which ones a way of running depends on.
+
+.PARAMETER NCrunchFolder
+The console tool's folder. By default the installed one.
+
+.PARAMETER GridServerReference
+A grid node, as NCrunch's configuration writes it: <host>:<port>><password>>TLS>, such as
+'localhost:41141>MyNodePassword>TLS>'. Copy it from GridServerReferencesForComputer in
+%APPDATA%\NCrunch\globalconfig.crunch.v3.xml once the node is set up in NCrunch's Distributed Processing window.
+
+.PARAMETER VisualStudioVersion
+Passed on as /VS: the build environment to emulate, such as 2026, or dotnet.
+
+.EXAMPLE
+.\measure\Invoke-NCrunchConsoleTool.ps1
+
+.EXAMPLE
+.\measure\Invoke-NCrunchConsoleTool.ps1 -GridServerReference 'localhost:41141>MyNodePassword>TLS>'
+#>
+[CmdletBinding()]
+param(
+    [string] $NCrunchFolder = (Join-Path ${env:ProgramFiles(x86)} 'Remco Software\NCrunch Console Tool'),
+    [string] $Solution = (Join-Path (Split-Path $PSScriptRoot -Parent) 'NCrunchLongPathsDemo.sln'),
+    [string] $OutputFolder = (Join-Path $env:TEMP ('NCrunchLongPathsDemo-console-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))),
+    [string] $GridServerReference,
+    [string] $VisualStudioVersion,
+    [int] $TimeoutMinutes = 15
+)
+
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'MeasuringShared.ps1')
+
+New-Item -ItemType Directory -Force -Path $OutputFolder | Out-Null
+$configFile = Join-Path $OutputFolder 'ncrunch-config.xml'
+New-RunConfiguration -Path $configFile -CacheFolder (Join-Path $OutputFolder 'cache') -GridServerReference $GridServerReference
+
+$arguments = @("`"$Solution`"", '/C', "`"$configFile`"", '/O', "`"$(Join-Path $OutputFolder 'results')`"", '/R')
+if ($VisualStudioVersion) { $arguments += '/VS', $VisualStudioVersion }
+$consoleLog = Join-Path $OutputFolder 'console.log'
+$watcher = Start-ProgramWatcher -NCrunchFolder $NCrunchFolder -Log (Join-Path $OutputFolder 'programs.txt')
+$started = Get-Date
+try {
+    $process = Start-Process -FilePath (Join-Path $NCrunchFolder 'NCrunch.exe') -ArgumentList $arguments -NoNewWindow -PassThru `
+        -RedirectStandardOutput $consoleLog -RedirectStandardError (Join-Path $OutputFolder 'console-error.log')
+    $null = $process.Handle
+    if (-not $process.WaitForExit($TimeoutMinutes * 60 * 1000)) {
+        Write-Output "Timed out after $TimeoutMinutes minutes: ending the console tool and what it started."
+        & taskkill.exe /PID $process.Id /T /F | Out-Null
+    }
+}
+finally { Stop-ProgramWatcher $watcher }
+
+Write-Output "Console tool $((Get-Item (Join-Path $NCrunchFolder 'NCrunch.exe')).VersionInfo.FileVersion) from $NCrunchFolder"
+Write-Output "Exit code $($process.ExitCode) after $([int]((Get-Date) - $started).TotalSeconds) seconds$(if ($GridServerReference) { ", on the grid node $(($GridServerReference -split '>')[0]) only" })"
+Write-Output "$((Get-Content $consoleLog | Select-String -Pattern '^Result:' | Select-Object -Last 1).Line)"
+Write-ResultsSummary (Join-Path $OutputFolder 'results\RawResults.xml')
+Write-ProgramsThatTookPart (Join-Path $OutputFolder 'programs.txt')
+Write-Output "Everything it wrote: $OutputFolder"

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- This project's folder is deep. In a clone at a path of 20 to 35 characters, such as C:\Dev\NCrunchLongPathsDemo,
+       its own path stays under 260 characters, while the files built into its obj and bin folders pass 259.
+       On .NET Framework, that is where the platform stops: dotnet test finds no tests in it either. -->
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Greetings\Greetings.csproj" />
+  </ItemGroup>
+
+</Project>
