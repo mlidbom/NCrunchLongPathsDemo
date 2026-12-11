@@ -19,6 +19,9 @@ The console tool's folder. By default the installed one.
 A grid node's connection invitation, in a file: the session sends all work to that node. See
 Invoke-NCrunchConsoleTool.ps1.
 
+.PARAMETER Port
+The MCP server's port, on 127.0.0.1. By default a free one.
+
 .PARAMETER VisualStudioVersion
 The session's build environment, such as dotnet or 2026. The MCP server's default is dotnet.
 
@@ -32,7 +35,7 @@ param(
     [string] $OutputFolder = (Join-Path $env:TEMP ('NCrunchLongPathsDemo-mcp-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))),
     [string] $GridNodeInvitationFile,
     [string] $VisualStudioVersion = 'dotnet',
-    [int] $Port = 18123,
+    [int] $Port,
     [int] $TimeoutMinutes = 10
 )
 
@@ -44,6 +47,11 @@ New-Item -ItemType Directory -Force -Path $OutputFolder | Out-Null
 $configFile = Join-Path $OutputFolder 'ncrunch-config.xml'
 New-RunConfiguration -Path $configFile -CacheFolder (Join-Path $OutputFolder 'cache') -GridServerReference $gridServerReference
 
+if (-not $Port) {
+    # A free port: an ended run's server can keep its port registered for a while, and a fixed port then fails.
+    $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+    $listener.Start(); $Port = $listener.LocalEndpoint.Port; $listener.Stop()
+}
 $token = [guid]::NewGuid().ToString('N')
 $url = "http://127.0.0.1:$Port/mcp"
 $script:mcpSession = $null
