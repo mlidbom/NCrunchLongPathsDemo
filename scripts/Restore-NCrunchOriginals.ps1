@@ -16,7 +16,8 @@ under %ProgramData%\NCrunchLongPathSupport for PreferExternalManifest.
 A kept original whose program was replaced since it was changed, as by an NCrunch update, is from an older version: it
 is deleted, not put back, and the program is left as the update made it.
 
-A program that is running can't be put back: stop what runs from the installation first.
+A program that is running can't be put back: stop what runs from the installation first. An older original is deleted
+whether its program runs or not.
 
 When an installation's folder can't be written by the current user, as under Program Files, the script runs itself
 again elevated, which shows a UAC prompt.
@@ -47,6 +48,10 @@ function Get-WhatToRestore($target) {
     }
 }
 
+function Get-ProgramOf($original) { $original.FullName.Substring(0, $original.FullName.Length - $OriginalSuffix.Length) }
+
+function Test-WasReplacedSinceItWasChanged($target, [string] $program) { (Get-Sha256 $program) -ne (Get-LastRecordedHashOf $target.Folder $program) }
+
 function Get-PreferExternalManifestToRestore {
     $set = @(Get-ChangeRecord $WindowsRecordFolder | Where-Object { $_.File -like '*PreferExternalManifest' })
     if ($set.Count -eq 0) { return $null }
@@ -70,15 +75,15 @@ if ($needsElevation -and -not (Test-IsElevated)) {
 foreach ($target in $targets) {
     $what = Get-WhatToRestore $target
     if (($what.Originals.Count + $what.Manifests.Count) -eq 0) { Write-Output "$($target.Name): nothing to put back"; continue }
-    $programs = @($what.Originals | ForEach-Object { $_.FullName.Substring(0, $_.FullName.Length - $OriginalSuffix.Length) })
-    $running = @(Get-Process | Where-Object { $_.Path -and ($programs -contains $_.Path) })
+    $toPutBack = @($what.Originals | ForEach-Object { Get-ProgramOf $_ } | Where-Object { -not (Test-WasReplacedSinceItWasChanged $target $_) })
+    $running = @(Get-Process | Where-Object { $_.Path -and ($toPutBack -contains $_.Path) })
     if ($running.Count -gt 0) { throw "These programs are running, so can't be put back: $(($running | ForEach-Object { "$($_.Name) ($($_.Id))" }) -join ', '). Stop them first." }
     Write-Output "$($target.Name), $($target.Folder):"
     foreach ($original in $what.Originals) {
-        $program = $original.FullName.Substring(0, $original.FullName.Length - $OriginalSuffix.Length)
+        $program = Get-ProgramOf $original
         $hashBefore = Get-Sha256 $program
         $signatureBefore = Get-SignatureStatus $program
-        if ($hashBefore -ne (Get-LastRecordedHashOf $target.Folder $program)) {
+        if (Test-WasReplacedSinceItWasChanged $target $program) {
             Remove-Item -LiteralPath $original.FullName -Force
             Add-ChangeRecord $target.Folder $target.Name $original.FullName 'stale original deleted: the program was replaced since it was changed' (Get-Sha256 $program) '' '' ''
             Write-Output "  $(Split-Path $program -Leaf): replaced since it was changed, as by an update: left as it is, and the older original deleted"
